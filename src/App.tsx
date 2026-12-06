@@ -3,16 +3,20 @@ import {
   BarChart3,
   Brain,
   CheckCircle2,
+  CheckSquare,
   Clock,
   Compass,
   Flame,
   PlusCircle,
+  Printer,
   RotateCcw,
   Search,
   Shuffle,
   Sparkles,
+  Square,
   Star,
 } from 'lucide-react';
+import { PrintWorksheetModal } from './components/PrintWorksheetModal';
 import { ProblemStudio } from './components/ProblemStudio';
 import { QuizPlayer } from './components/QuizPlayer';
 import { StatsView } from './components/StatsView';
@@ -49,6 +53,11 @@ export const App: React.FC = () => {
 
   // Active Quiz Session
   const [session, setSession] = useState<QuizSession | null>(null);
+
+  // Print Selection & Modal
+  const [selectMode, setSelectMode] = useState<boolean>(false);
+  const [selectedPrintIds, setSelectedPrintIds] = useState<string[]>([]);
+  const [printQueue, setPrintQueue] = useState<{ problems: Problem[]; title: string } | null>(null);
 
   useEffect(() => {
     saveUserStats(stats);
@@ -235,6 +244,37 @@ export const App: React.FC = () => {
     setStats(DEFAULT_STATS);
   };
 
+  const toggleSelectForPrint = (id: string) => {
+    setSelectedPrintIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const openPrintForSingle = (problem: Problem) => {
+    setPrintQueue({
+      problems: [problem],
+      title: `두뇌탐험대 - ${problem.title}`,
+    });
+  };
+
+  const openPrintForSelected = () => {
+    const idSet = new Set(selectedPrintIds);
+    const chosen = allProblems.filter((p) => idSet.has(p.id));
+    if (chosen.length === 0) return;
+    setPrintQueue({
+      problems: chosen,
+      title: `두뇌탐험대 사고력 학습지 (${chosen.length}문제)`,
+    });
+  };
+
+  const openPrintForWrong = () => {
+    if (wrongProblems.length === 0) return;
+    setPrintQueue({
+      problems: wrongProblems,
+      title: `두뇌탐험대 오답 복습 학습지 (${wrongProblems.length}문제)`,
+    });
+  };
+
   const activeProblem = useMemo(() => {
     if (!session) return null;
     const id = session.queueIds[session.currentIndex];
@@ -344,6 +384,7 @@ export const App: React.FC = () => {
             isWrongReviewMode={session.isWrongReviewMode}
             onCompleteAttempt={handleCompleteAttempt}
             onBack={() => setSession(null)}
+            onPrintProblem={openPrintForSingle}
             onNext={
               hasNextInQueue
                 ? () =>
@@ -504,39 +545,124 @@ export const App: React.FC = () => {
                         총 <strong>{filteredProblems.length}개</strong>의 문제 중{' '}
                         <strong>{Math.min(visibleCount, filteredProblems.length)}개</strong> 표시 중
                       </span>
+                      <button
+                        type="button"
+                        className={`btn-print-toggle ${selectMode ? 'active' : ''}`}
+                        onClick={() => {
+                          setSelectMode((prev) => {
+                            if (prev) setSelectedPrintIds([]);
+                            return !prev;
+                          });
+                        }}
+                      >
+                        <Printer size={15} />
+                        <span>{selectMode ? '인쇄 선택 닫기' : '여러 문제 인쇄 선택'}</span>
+                      </button>
                     </div>
+
+                    {selectMode && (
+                      <div className="print-select-bar">
+                        <div className="print-select-info">
+                          <strong>{selectedPrintIds.length}개</strong> 선택됨
+                          <span className="print-select-hint">카드를 눌러 인쇄할 문제를 골라 주세요.</span>
+                        </div>
+                        <div className="print-select-actions">
+                          <button
+                            type="button"
+                            className="btn-mini"
+                            onClick={() => {
+                              const firstTen = filteredProblems.slice(0, 10).map((p) => p.id);
+                              setSelectedPrintIds(firstTen);
+                            }}
+                          >
+                            앞 10문제 선택
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-mini"
+                            onClick={() => setSelectedPrintIds(filteredProblems.map((p) => p.id))}
+                          >
+                            필터 전체 ({filteredProblems.length})
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-mini"
+                            onClick={() => setSelectedPrintIds([])}
+                          >
+                            선택 해제
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-game btn-primary btn-sm"
+                            disabled={selectedPrintIds.length === 0}
+                            onClick={openPrintForSelected}
+                          >
+                            <Printer size={15} />
+                            선택한 {selectedPrintIds.length}문제 인쇄
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
                     <div className="problem-grid">
                       {filteredProblems.slice(0, visibleCount).map((p) => {
-                      const cat = CATEGORIES[p.category];
-                      const diff = DIFFICULTIES[p.difficulty];
-                      const prog = stats.progressByProblem[p.id];
-                      return (
-                        <article
-                          key={p.id}
-                          className={`problem-card ${prog?.status === 'solved' ? 'card-solved' : ''} ${prog?.status === 'wrong' ? 'card-wrong' : ''}`}
-                          onClick={() => startSingleProblem(p.id, filteredProblems)}
-                        >
-                          <div className="problem-card-top">
-                            <span
-                              className="pill-xs"
-                              style={{ backgroundColor: cat.bgSoft, color: cat.color }}
-                            >
-                              {cat.emoji} {cat.label}
-                            </span>
-                            <div className="problem-status-tags">
-                              {p.isCustom && <span className="pill-xs pill-purple">내 문제</span>}
-                              {prog?.status === 'solved' && (
-                                <span className="status-badge badge-solved">
-                                  <CheckCircle2 size={13} /> 완료
+                        const cat = CATEGORIES[p.category];
+                        const diff = DIFFICULTIES[p.difficulty];
+                        const prog = stats.progressByProblem[p.id];
+                        const isSelectedForPrint = selectedPrintIds.includes(p.id);
+                        return (
+                          <article
+                            key={p.id}
+                            className={`problem-card ${prog?.status === 'solved' ? 'card-solved' : ''} ${prog?.status === 'wrong' ? 'card-wrong' : ''} ${selectMode && isSelectedForPrint ? 'card-print-selected' : ''}`}
+                            onClick={() => {
+                              if (selectMode) {
+                                toggleSelectForPrint(p.id);
+                              } else {
+                                startSingleProblem(p.id, filteredProblems);
+                              }
+                            }}
+                          >
+                            <div className="problem-card-top">
+                              <div className="card-top-left">
+                                {selectMode && (
+                                  <span className={`print-checkbox-icon ${isSelectedForPrint ? 'checked' : ''}`}>
+                                    {isSelectedForPrint ? <CheckSquare size={18} /> : <Square size={18} />}
+                                  </span>
+                                )}
+                                <span
+                                  className="pill-xs"
+                                  style={{ backgroundColor: cat.bgSoft, color: cat.color }}
+                                >
+                                  {cat.emoji} {cat.label}
                                 </span>
-                              )}
-                              {prog?.status === 'wrong' && (
-                                <span className="status-badge badge-wrong">
-                                  <RotateCcw size={13} /> 오답
-                                </span>
-                              )}
+                              </div>
+                              <div className="problem-status-tags">
+                                {p.isCustom && <span className="pill-xs pill-purple">내 문제</span>}
+                                {prog?.status === 'solved' && (
+                                  <span className="status-badge badge-solved">
+                                    <CheckCircle2 size={13} /> 완료
+                                  </span>
+                                )}
+                                {prog?.status === 'wrong' && (
+                                  <span className="status-badge badge-wrong">
+                                    <RotateCcw size={13} /> 오답
+                                  </span>
+                                )}
+                                {!selectMode && (
+                                  <button
+                                    type="button"
+                                    className="card-print-icon-btn"
+                                    title="이 문제 1개 인쇄"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      openPrintForSingle(p);
+                                    }}
+                                  >
+                                    <Printer size={14} />
+                                  </button>
+                                )}
+                              </div>
                             </div>
-                          </div>
 
                           <h3 className="problem-card-title">{p.title}</h3>
                           <p className="problem-card-preview">{p.prompt}</p>
@@ -592,10 +718,16 @@ export const App: React.FC = () => {
                     <p>틀렸던 문제를 다시 풀어서 맞히면 오답 노트에서 멋지게 졸업할 수 있어요!</p>
                   </div>
                   {wrongProblems.length > 0 && (
-                    <button className="btn-game btn-coral" onClick={startWrongReviewSession}>
-                      <RotateCcw size={18} />
-                      오답 {wrongProblems.length}문제 연속 풀기
-                    </button>
+                    <div className="wrong-hero-actions">
+                      <button className="btn-game btn-yellow" onClick={openPrintForWrong}>
+                        <Printer size={18} />
+                        오답 학습지 인쇄
+                      </button>
+                      <button className="btn-game btn-coral" onClick={startWrongReviewSession}>
+                        <RotateCcw size={18} />
+                        오답 {wrongProblems.length}문제 연속 풀기
+                      </button>
+                    </div>
                   )}
                 </div>
 
@@ -731,6 +863,15 @@ export const App: React.FC = () => {
             <span>만들기</span>
           </button>
         </nav>
+      )}
+
+      {/* Print Worksheet Preview Modal */}
+      {printQueue && (
+        <PrintWorksheetModal
+          problems={printQueue.problems}
+          defaultTitle={printQueue.title}
+          onClose={() => setPrintQueue(null)}
+        />
       )}
     </div>
   );

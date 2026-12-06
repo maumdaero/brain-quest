@@ -7,6 +7,7 @@ import {
   Lightbulb,
   Pause,
   Play,
+  Printer,
   RotateCcw,
   Sparkles,
   TimerOff,
@@ -35,6 +36,7 @@ interface QuizPlayerProps {
   }) => void;
   onBack: () => void;
   onNext?: () => void;
+  onPrintProblem?: (problem: Problem) => void;
 }
 
 export const QuizPlayer: React.FC<QuizPlayerProps> = ({
@@ -45,6 +47,7 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
   onCompleteAttempt,
   onBack,
   onNext,
+  onPrintProblem,
 }) => {
   const cat = CATEGORIES[problem.category];
   const diff = DIFFICULTIES[problem.difficulty];
@@ -270,7 +273,20 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
       <div className="quiz-card">
         <div className="quiz-card-header">
           <h1 className="quiz-title">{problem.title}</h1>
-          {problem.isCustom && <span className="pill pill-purple">✨ 내가 만든 문제</span>}
+          <div className="quiz-card-header-right">
+            {problem.isCustom && <span className="pill pill-purple">✨ 내가 만든 문제</span>}
+            {onPrintProblem && (
+              <button
+                type="button"
+                className="btn-print-inline"
+                onClick={() => onPrintProblem(problem)}
+                title="이 문제 인쇄 / PDF 저장"
+              >
+                <Printer size={15} />
+                <span>인쇄</span>
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="quiz-prompt">
