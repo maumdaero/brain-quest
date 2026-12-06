@@ -45,6 +45,7 @@ export const App: React.FC = () => {
   const [difficultyFilter, setDifficultyFilter] = useState<Difficulty | 'all'>('all');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [visibleCount, setVisibleCount] = useState<number>(24);
 
   // Active Quiz Session
   const [session, setSession] = useState<QuizSession | null>(null);
@@ -56,6 +57,10 @@ export const App: React.FC = () => {
   useEffect(() => {
     saveCustomProblems(customProblems);
   }, [customProblems]);
+
+  useEffect(() => {
+    setVisibleCount(24);
+  }, [categoryFilter, difficultyFilter, statusFilter, searchQuery]);
 
   const allProblems = useMemo(
     () => [...customProblems, ...INITIAL_PROBLEMS],
@@ -493,8 +498,15 @@ export const App: React.FC = () => {
                     </button>
                   </div>
                 ) : (
-                  <div className="problem-grid">
-                    {filteredProblems.map((p) => {
+                  <>
+                    <div className="list-summary-row">
+                      <span>
+                        총 <strong>{filteredProblems.length}개</strong>의 문제 중{' '}
+                        <strong>{Math.min(visibleCount, filteredProblems.length)}개</strong> 표시 중
+                      </span>
+                    </div>
+                    <div className="problem-grid">
+                      {filteredProblems.slice(0, visibleCount).map((p) => {
                       const cat = CATEGORIES[p.category];
                       const diff = DIFFICULTIES[p.difficulty];
                       const prog = stats.progressByProblem[p.id];
@@ -546,7 +558,27 @@ export const App: React.FC = () => {
                         </article>
                       );
                     })}
-                  </div>
+                    </div>
+
+                    {visibleCount < filteredProblems.length && (
+                      <div className="load-more-row">
+                        <button
+                          type="button"
+                          className="btn-game btn-primary"
+                          onClick={() => setVisibleCount((prev) => prev + 24)}
+                        >
+                          문제 더 보기 (+24개 · {filteredProblems.length - visibleCount}개 남음)
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-soft"
+                          onClick={() => setVisibleCount(filteredProblems.length)}
+                        >
+                          전체 {filteredProblems.length}개 펼치기
+                        </button>
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
             )}

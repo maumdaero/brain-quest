@@ -1,4 +1,8 @@
 import { CategoryId, CategoryMeta, Difficulty, DifficultyMeta, Problem } from '../types';
+import { EXTRA_CREATIVE_PROBLEMS } from './creativeProblems';
+import { EXTRA_LOGIC_PROBLEMS } from './logicProblems';
+import { EXTRA_NUMBER_PROBLEMS } from './numberProblems';
+import { EXTRA_SPATIAL_PROBLEMS } from './spatialProblems';
 
 export const CATEGORIES: Record<CategoryId, CategoryMeta> = {
   number: {
@@ -80,7 +84,7 @@ export const DIFFICULTIES: Record<Difficulty, DifficultyMeta> = {
   },
 };
 
-export const INITIAL_PROBLEMS: Problem[] = [
+const CORE_PROBLEMS: Problem[] = [
   // ==================== 1. 수·규칙성 (5문제) ====================
   {
     id: 'num-01',
@@ -582,4 +586,12 @@ export const INITIAL_PROBLEMS: Problem[] = [
     ],
     keyStrategy: '가장 시간이 오래 걸리는 두 사람(5분, 10분)을 동시에 묶어 시간을 아끼는 것이 핵심입니다!',
   },
+];
+
+export const INITIAL_PROBLEMS: Problem[] = [
+  ...CORE_PROBLEMS,
+  ...EXTRA_NUMBER_PROBLEMS,
+  ...EXTRA_LOGIC_PROBLEMS,
+  ...EXTRA_SPATIAL_PROBLEMS,
+  ...EXTRA_CREATIVE_PROBLEMS,
 ];

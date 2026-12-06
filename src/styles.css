@@ -512,6 +512,25 @@ textarea {
 }
 
 /* ==================== PROBLEM CARDS ==================== */
+.list-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  padding: 0 4px;
+  font-size: 0.88rem;
+  color: #475569;
+}
+
+.load-more-row {
+  margin-top: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 .problem-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
