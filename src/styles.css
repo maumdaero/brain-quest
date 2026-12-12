@@ -118,6 +118,19 @@ textarea {
   color: #1e293b;
 }
 
+.nav-tab-hub {
+  text-decoration: none;
+  background: #ecfdf5 !important;
+  color: #047857 !important;
+  border: 1.5px solid #a7f3d0 !important;
+}
+
+.nav-tab-hub:hover {
+  background: #059669 !important;
+  border-color: #059669 !important;
+  color: #ffffff !important;
+}
+
 .brand-tag {
   font-size: 0.72rem;
   font-weight: 700;

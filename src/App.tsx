@@ -354,6 +354,14 @@ export const App: React.FC = () => {
               <PlusCircle size={17} />
               <span>문제 만들기</span>
             </button>
+
+            <a
+              href="https://maumdaero.github.io/"
+              className="nav-tab nav-tab-hub"
+              title="마음대로 전체 웹 모음으로 이동"
+            >
+              <span>🏠 전체 웹 모음</span>
+            </a>
           </nav>
 
           {/* Status Chips */}
